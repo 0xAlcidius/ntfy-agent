@@ -1,15 +1,12 @@
 extern crate ntfy_client;
 
-use clap::Parser; 
-
+use clap::Parser;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(Parser, Debug)]
 #[command(version = VERSION)]
-struct Args {
- 
-}
+struct Args {}
 
 fn main() {
     let _args = Args::parse();

@@ -16,8 +16,6 @@ pub struct Message {
     pub content: String,
 }
 
-
-
 impl Priority {
     pub fn random() -> Self {
         match rand::random_range(1..=5) {
@@ -38,5 +36,5 @@ impl Default for Message {
             markdown: true,
             content: "**This is a test message**\nwith a random priority.".to_string(),
         }
-    }   
+    }
 }
