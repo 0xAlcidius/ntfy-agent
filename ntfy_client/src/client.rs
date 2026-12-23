@@ -1,4 +1,7 @@
+use crate::message::Message;
+
 use base64::prelude::*;
+
 pub enum Authentication {
     Credentials {username: String, password: String},
     Token(String)
@@ -32,8 +35,8 @@ impl Client {
         self.authentication = None;
     }
 
-    pub fn send(&self, text: &str, topic: &str) -> Result<(), ureq::Error> {
-        let basic: Option<String> = match &self.authentication {
+    pub fn send(&self, message: &Message, topic: &str) -> Result<(), ureq::Error> {
+        let authentication: Option<String> = match &self.authentication {
             Some(Authentication::Credentials { username, password }) => Some(format!("Basic {}", BASE64_STANDARD.encode(format!("{}:{}", username, password)))),
             Some(Authentication::Token(token)) => Some(format!("Bearer: {}", token.to_string())),
             _ => None
@@ -41,10 +44,15 @@ impl Client {
 
         let mut req = ureq::post(format!("{}/{}", self.url, topic));
 
-        if let Some(c) = basic {
+        if let Some(c) = authentication {
             req = req.header("Authorization", c);
         }
-        if let Err(e) = req.send(text) {
+
+        req = req.header("Title", message.title.as_str())
+        .header("Priority", (message.priority as u8).to_string())
+        .header("Markdown", if message.markdown { "yes" } else { "no" });
+
+        if let Err(e) = req.send(message.content.to_string()) {
             eprintln!("Error {e}");
             return Err(e);
         }
