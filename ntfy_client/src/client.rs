@@ -34,18 +34,19 @@ impl Client {
 
     pub fn send(&self, text: &str, topic: &str) -> Result<(), ureq::Error> {
         let basic: Option<String> = match &self.authentication {
-            Some(Authentication::Credentials { username, password }) => Some(BASE64_STANDARD.encode(format!("{}:{}", username, password))),
-            Some(Authentication::Token(token)) => Some(token.to_string()),
+            Some(Authentication::Credentials { username, password }) => Some(format!("Basic {}", BASE64_STANDARD.encode(format!("{}:{}", username, password)))),
+            Some(Authentication::Token(token)) => Some(format!("Bearer: {}", token.to_string())),
             _ => None
         };
 
         let mut req = ureq::post(format!("{}/{}", self.url, topic));
 
         if let Some(c) = basic {
-            req = req.header("Authorization", format!("Basic {}", c.as_str()));
+            req = req.header("Authorization", c);
         }
         if let Err(e) = req.send(text) {
             eprintln!("Error {e}");
+            return Err(e);
         }
 
         Ok(())
