@@ -1,0 +1,3 @@
+[workspace]
+members = ["ntfy_agent", "ntfy_client"]
+resolver = "3"
