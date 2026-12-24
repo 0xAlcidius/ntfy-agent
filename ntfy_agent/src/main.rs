@@ -52,5 +52,8 @@ fn main() {
                     ntfy_client::run_example_ntfy(url, topic, auth);
             }
         }
+    } else {
+        eprintln!("Config File not implemented yet.");
+        std::process::exit(1);
     }
 }
