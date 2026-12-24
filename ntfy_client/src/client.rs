@@ -44,7 +44,7 @@ impl Client {
                 "Basic {}",
                 BASE64_STANDARD.encode(format!("{}:{}", username, password))
             )),
-            Some(Authentication::Token(token)) => Some(format!("Bearer: {}", token.to_string())),
+            Some(Authentication::Token(token)) => Some(format!("Bearer {}", token.to_string())),
             _ => None,
         };
 
