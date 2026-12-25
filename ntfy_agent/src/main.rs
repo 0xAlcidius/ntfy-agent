@@ -4,7 +4,6 @@ use ntfy_client::client::Authentication;
 
 use clap::Parser;
 
-
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(Parser, Debug)]
