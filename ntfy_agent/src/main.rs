@@ -46,13 +46,12 @@ fn main() {
 
     if args.config_file.is_none() {
         let auth = args.authenticate();
-        if let Some(url) = args.url {
-            if let Some(topic) = args.topic {
-                if let Err(e) = ntfy_client::run_example_ntfy(url, topic, auth) {
-                    eprintln!("Error: {e}");
-                    std::process::exit(1);
-                }
-            }
+        if let Some(url) = args.url
+            && let Some(topic) = args.topic
+            && let Err(e) = ntfy_client::run_example_ntfy(url, topic, auth)
+        {
+            eprintln!("Error: {e}");
+            std::process::exit(1);
         }
     } else {
         eprintln!("Config File not implemented yet.");

@@ -19,7 +19,7 @@ impl Client {
         }
         Self {
             url: url.to_string(),
-            authentication: authentication,
+            authentication,
         }
     }
 
@@ -44,7 +44,7 @@ impl Client {
                 "Basic {}",
                 BASE64_STANDARD.encode(format!("{}:{}", username, password))
             )),
-            Some(Authentication::Token(token)) => Some(format!("Bearer {}", token.to_string())),
+            Some(Authentication::Token(token)) => Some(format!("Bearer {}", token)),
             _ => None,
         };
 
@@ -59,9 +59,7 @@ impl Client {
             .header("Priority", (message.priority as u8).to_string())
             .header("Markdown", if message.markdown { "yes" } else { "no" });
 
-        if let Err(e) = req.send(message.content.to_string()) {
-            return Err(e);
-        }
+        req.send(message.content.to_string())?;
 
         Ok(())
     }
