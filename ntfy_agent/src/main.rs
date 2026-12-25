@@ -49,7 +49,10 @@ fn main() {
         let auth = args.authenticate();
         if let Some(url) = args.url {
             if let Some(topic) = args.topic {
-                    ntfy_client::run_example_ntfy(url, topic, auth);
+                if let Err(e) = ntfy_client::run_example_ntfy(url, topic, auth) {
+                    eprintln!("Error: {e}");
+                    std::process::exit(1);
+                }
             }
         }
     } else {

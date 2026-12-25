@@ -13,13 +13,13 @@ pub struct Client {
 }
 
 impl Client {
-    pub fn new(url: &mut String) -> Self {
+    pub fn new(url: &mut String, authentication: Option<Authentication>) -> Self {
         if url.ends_with('/') {
             url.pop();
         }
         Self {
             url: url.to_string(),
-            authentication: None,
+            authentication: authentication,
         }
     }
 
@@ -60,7 +60,6 @@ impl Client {
             .header("Markdown", if message.markdown { "yes" } else { "no" });
 
         if let Err(e) = req.send(message.content.to_string()) {
-            eprintln!("Error {e}");
             return Err(e);
         }
 
