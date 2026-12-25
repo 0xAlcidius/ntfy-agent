@@ -1,5 +1,3 @@
-use rand;
-
 #[derive(Clone, Copy)]
 pub enum Priority {
     Max = 5,
