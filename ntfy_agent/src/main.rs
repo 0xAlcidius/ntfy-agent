@@ -112,9 +112,9 @@ fn main() {
             message.content = content;
         }
 
-        if let Some(mut url) = args.url
+        if let Some(url) = args.url
             && let Some(topic) = args.topic
-            && let Err(e) = ntfy_client::Client::new(&mut url, auth).send(&message, &topic)
+            && let Err(e) = ntfy_client::Client::new(&url, auth).send(&message, &topic)
         {
             eprintln!("{e}");
             std::process::exit(1);

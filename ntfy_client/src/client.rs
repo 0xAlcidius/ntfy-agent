@@ -18,16 +18,13 @@ pub struct Client {
 }
 
 impl Client {
-    pub fn new(url: &mut String, authentication: Option<Authentication>) -> Self {
-        if url.ends_with('/') {
-            url.pop();
-        }
+    pub fn new(url: &str, authentication: Option<Authentication>) -> Self {
         Self {
             agent: ureq::Agent::config_builder()
                 .timeout_global(Some(TIMEOUT))
                 .build()
                 .into(),
-            url: url.to_string(),
+            url: url.trim_end_matches('/').to_string(),
             authentication,
         }
     }
