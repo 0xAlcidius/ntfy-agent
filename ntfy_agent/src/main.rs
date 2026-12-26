@@ -1,5 +1,6 @@
 extern crate ntfy_client;
 
+use dotenvy::dotenv;
 use ntfy_client::{
     client::Authentication,
     message::{Message, Priority},
@@ -15,19 +16,36 @@ struct Args {
     #[arg(long, conflicts_with_all = ["url", "username", "password", "token"])]
     config_file: Option<String>,
 
-    #[arg(long, required_unless_present = "config_file")]
+    #[arg(long, required_unless_present = "config_file", env = "NTFY_URL")]
     url: Option<String>,
 
-    #[arg(long, required_unless_present = "config_file")]
+    #[arg(
+        long,
+        required_unless_present = "config_file",
+        env = "NTFY_TOPIC",
+        hide_env_values = true
+    )]
     topic: Option<String>,
 
-    #[arg(short, long, requires = "password")]
+    #[arg(
+        short,
+        long,
+        requires = "password",
+        env = "NTFY_USERNAME",
+        hide_env_values = true
+    )]
     username: Option<String>,
 
-    #[arg(short, long, requires = "username")]
+    #[arg(
+        short,
+        long,
+        requires = "username",
+        env = "NTFY_PASSWORD",
+        hide_env_values = true
+    )]
     password: Option<String>,
 
-    #[arg(short, long, conflicts_with_all = ["username", "password"])]
+    #[arg(short, long, conflicts_with_all = ["username", "password"], env = "NTFY_TOKEN", hide_env_values = true)]
     token: Option<String>,
 
     #[arg(
@@ -37,7 +55,7 @@ struct Args {
     )]
     title: Option<String>,
 
-    #[arg(long, default_value = "default")]
+    #[arg(long, default_value = "default", env = "NTFY_PRIORITY")]
     priority: Option<Priority>,
 
     #[arg(long)]
@@ -68,6 +86,11 @@ impl Args {
 }
 
 fn main() {
+    if let Err(e) = dotenv() && !e.not_found() {
+        eprintln!("Could not load .env file:\n{e}");
+        std::process::exit(1);
+    }
+
     let args = Args::parse();
     let auth = args.authenticate();
 
