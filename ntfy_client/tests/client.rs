@@ -76,7 +76,10 @@ fn send_bearer_authenticated_message() {
         .match_header("title", title.as_str())
         .match_header("priority", "4")
         .match_header("markdown", "yes")
-        .match_header("Authorization", format!("Bearer {}", authentication).as_str())
+        .match_header(
+            "Authorization",
+            format!("Bearer {}", authentication).as_str(),
+        )
         .match_body(content.as_str())
         .create();
 
@@ -97,12 +100,15 @@ fn redirects() {
     for status in [301, 302, 307, 308, 403, 500] {
         let mut server = Server::new();
         let _mock = server
-        .mock("POST", "/alerts")
-        .with_status(status)
-        .with_header("location", "https://dGhpc3dlYnNpdGVkb2Vzbm90ZXhpc3QK.com/alerts")
-        .create();
+            .mock("POST", "/alerts")
+            .with_status(status)
+            .with_header(
+                "location",
+                "https://dGhpc3dlYnNpdGVkb2Vzbm90ZXhpc3QK.com/alerts",
+            )
+            .create();
 
-    let result = Client::new(&server.url(), None).send(&Message::default(), "alerts");
-    assert!(result.is_err(), "HTTP {} was a success", status);
+        let result = Client::new(&server.url(), None).send(&Message::default(), "alerts");
+        assert!(result.is_err(), "HTTP {} was a success", status);
     }
 }
