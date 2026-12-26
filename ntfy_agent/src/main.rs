@@ -1,6 +1,9 @@
 extern crate ntfy_client;
 
-use ntfy_client::client::Authentication;
+use ntfy_client::{
+    client::Authentication,
+    message::{Message, Priority},
+};
 
 use clap::Parser;
 
@@ -26,6 +29,29 @@ struct Args {
 
     #[arg(short, long, conflicts_with_all = ["username", "password"])]
     token: Option<String>,
+
+    #[arg(
+        long,
+        required_unless_present = "config_file",
+        required_unless_present = "default"
+    )]
+    title: Option<String>,
+
+    #[arg(long, default_value = "default")]
+    priority: Option<Priority>,
+
+    #[arg(long)]
+    markdown: bool,
+
+    #[arg(
+        long,
+        required_unless_present = "config_file",
+        required_unless_present = "default"
+    )]
+    message: Option<String>,
+
+    #[arg(long, conflicts_with_all = ["title", "message"])]
+    default: bool,
 }
 
 impl Args {
@@ -43,14 +69,29 @@ impl Args {
 
 fn main() {
     let args = Args::parse();
+    let auth = args.authenticate();
 
+    let mut message = Message::default();
     if args.config_file.is_none() {
-        let auth = args.authenticate();
-        if let Some(url) = args.url
+        message.markdown = args.markdown;
+
+        if let Some(title) = args.title {
+            message.title = title;
+        }
+
+        if let Some(priority) = args.priority {
+            message.priority = priority;
+        }
+
+        if let Some(content) = args.message {
+            message.content = content;
+        }
+
+        if let Some(mut url) = args.url
             && let Some(topic) = args.topic
-            && let Err(e) = ntfy_client::run_example_ntfy(url, topic, auth)
+            && let Err(e) = ntfy_client::Client::new(&mut url, auth).send(&message, &topic)
         {
-            eprintln!("Error: {e}");
+            eprintln!("{e}");
             std::process::exit(1);
         }
     } else {
