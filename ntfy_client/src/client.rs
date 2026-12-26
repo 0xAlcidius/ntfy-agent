@@ -1,6 +1,10 @@
+use std::time::Duration;
+
 use crate::message::Message;
 
 use base64::prelude::*;
+
+const TIMEOUT: Duration = Duration::from_secs(5);
 
 pub enum Authentication {
     Credentials { username: String, password: String },
@@ -8,6 +12,7 @@ pub enum Authentication {
 }
 
 pub struct Client {
+    agent: ureq::Agent,
     url: String,
     authentication: Option<Authentication>,
 }
@@ -18,6 +23,7 @@ impl Client {
             url.pop();
         }
         Self {
+            agent: ureq::Agent::config_builder().timeout_global(Some(TIMEOUT)).build().into(),
             url: url.to_string(),
             authentication,
         }
@@ -48,8 +54,8 @@ impl Client {
             _ => None,
         };
 
-        let mut req = ureq::post(format!("{}/{}", self.url, topic));
-
+        let mut req = self.agent.post(format!("{}/{}", self.url, topic));
+        
         if let Some(c) = authentication {
             req = req.header("Authorization", c);
         }
