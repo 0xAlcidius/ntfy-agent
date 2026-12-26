@@ -86,7 +86,9 @@ impl Args {
 }
 
 fn main() {
-    if let Err(e) = dotenv() && !e.not_found() {
+    if let Err(e) = dotenv()
+        && !e.not_found()
+    {
         eprintln!("Could not load .env file:\n{e}");
         std::process::exit(1);
     }
