@@ -1,4 +1,6 @@
-#[derive(Clone, Copy)]
+use std::str::FromStr;
+
+#[derive(Clone, Copy, Debug)]
 pub enum Priority {
     Max = 5,
     High = 4,
@@ -26,13 +28,28 @@ impl Priority {
     }
 }
 
+impl FromStr for Priority {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s.to_ascii_lowercase().as_str() {
+            "5" | "max" => Ok(Self::Max),
+            "4" | "high" => Ok(Self::High),
+            "3" | "default" => Ok(Self::Default),
+            "2" | "low" => Ok(Self::Low),
+            "1" | "min" => Ok(Self::Min),
+            _ => Err(format!("Invalid Priority: {s}")),
+        }
+    }
+}
+
 impl Default for Message {
     fn default() -> Self {
         Self {
             title: "Default Title".to_string(),
             priority: Priority::random(),
-            markdown: true,
-            content: "**This is a test message**\nwith a random priority.".to_string(),
+            markdown: false,
+            content: "This is a test message\nwith a random priority.".to_string(),
         }
     }
 }

@@ -33,19 +33,37 @@ The binary is created at `target/release/ntfy-agent`.
 Send a test notification:
 
 ```sh
-ntfy-agent --url https://ntfy.example.com --topic test
+ntfy-agent --url https://ntfy.example.com --topic test --default
 ```
 
 With an access token:
 
 ```sh
-ntfy-agent --url https://ntfy.example.com --topic alerts --token <TOKEN>
+ntfy-agent --url https://ntfy.example.com --topic alerts --token <TOKEN> --default
 ```
 
 With a username and password:
 
 ```sh
-ntfy-agent --url https://ntfy.example.com --topic alerts --username <USERNAME> --password <PASSWORD>
+ntfy-agent --url https://ntfy.example.com --topic alerts --username <USERNAME> --password <PASSWORD> --default
+```
+
+custom message:
+
+```sh
+ntfy-agent --url https://ntfy.example.com --topic test --title title --message 'my message'
+```
+
+with priority:
+
+```sh
+ntfy-agent --url https://ntfy.example.com --topic test --title title --message 'my message' --priority 5
+```
+
+or textual priority:
+
+```sh
+ntfy-agent --url https://ntfy.example.com --topic test --title title --message 'my message' --priority max
 ```
 
 ---
