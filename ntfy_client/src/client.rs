@@ -23,7 +23,10 @@ impl Client {
             url.pop();
         }
         Self {
-            agent: ureq::Agent::config_builder().timeout_global(Some(TIMEOUT)).build().into(),
+            agent: ureq::Agent::config_builder()
+                .timeout_global(Some(TIMEOUT))
+                .build()
+                .into(),
             url: url.to_string(),
             authentication,
         }
@@ -55,7 +58,7 @@ impl Client {
         };
 
         let mut req = self.agent.post(format!("{}/{}", self.url, topic));
-        
+
         if let Some(c) = authentication {
             req = req.header("Authorization", c);
         }
