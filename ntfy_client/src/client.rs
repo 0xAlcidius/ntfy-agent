@@ -22,6 +22,7 @@ impl Client {
         Self {
             agent: ureq::Agent::config_builder()
                 .timeout_global(Some(TIMEOUT))
+                .max_redirects(0)
                 .build()
                 .into(),
             url: url.trim_end_matches('/').to_string(),
@@ -44,7 +45,7 @@ impl Client {
         self.authentication = None;
     }
 
-    pub fn send(&self, message: &Message, topic: &str) -> Result<(), ureq::Error> {
+    pub fn send(&self, message: &Message, topic: &str) -> Result<(), String> {
         let authentication: Option<String> = match &self.authentication {
             Some(Authentication::Credentials { username, password }) => Some(format!(
                 "Basic {}",
@@ -65,7 +66,17 @@ impl Client {
             .header("Priority", (message.priority as u8).to_string())
             .header("Markdown", if message.markdown { "yes" } else { "no" });
 
-        req.send(message.content.to_string())?;
+        let response = req.send(message.content.to_string());
+
+        if let Err(e) = response {
+            return Err(e.to_string());
+        }
+
+        if let Ok(res) = response
+            && res.status().is_redirection()
+        {
+            return Err(format!("Server redirection: {}", res.status()));
+        }
 
         Ok(())
     }
