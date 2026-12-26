@@ -16,18 +16,6 @@ pub struct Message {
     pub content: String,
 }
 
-impl Priority {
-    pub fn random() -> Self {
-        match rand::random_range(1..=5) {
-            5 => Priority::Max,
-            4 => Priority::High,
-            3 => Priority::Default,
-            2 => Priority::Low,
-            _ => Priority::Min,
-        }
-    }
-}
-
 impl FromStr for Priority {
     type Err = String;
 
@@ -47,9 +35,9 @@ impl Default for Message {
     fn default() -> Self {
         Self {
             title: "Default Title".to_string(),
-            priority: Priority::random(),
+            priority: Priority::Default,
             markdown: false,
-            content: "This is a test message\nwith a random priority.".to_string(),
+            content: "This is a test message\nwith a default priority.".to_string(),
         }
     }
 }
