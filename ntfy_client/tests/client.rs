@@ -61,7 +61,8 @@ fn send_basic_authenticated_message() {
             password: "password".to_string(),
         }),
     )
-    .send(&message, "alerts") {
+    .send(&message, "alerts")
+    {
         panic!("Sending resulted in error: {e}");
     }
     mock.assert();
@@ -95,12 +96,11 @@ fn send_bearer_authenticated_message() {
     };
 
     if let Err(e) = Client::new(&server.url(), Some(Authentication::Token(authentication)))
-        .send(&message, "alerts") {
-            panic!("Sending resulted in error: {e}");
-        }
+        .send(&message, "alerts")
+    {
+        panic!("Sending resulted in error: {e}");
+    }
     mock.assert();
-
-
 }
 
 #[test]
