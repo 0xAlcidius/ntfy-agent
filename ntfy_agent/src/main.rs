@@ -17,12 +17,15 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 #[derive(Parser, Debug)]
 #[command(version = VERSION)]
 struct Args {
+    /// takes the path to a config file in TOML syntax
     #[arg(long)]
     config_file: Option<String>,
 
+    /// takes a url to the ntfy server
     #[arg(long, required_unless_present = "config_file", env = "NTFY_URL")]
     url: Option<String>,
 
+    /// takes the topic name that needs publishing
     #[arg(
         long,
         required_unless_present = "config_file",
@@ -31,6 +34,7 @@ struct Args {
     )]
     topic: Option<String>,
 
+    /// takes the username of an account if authentication to the NTFY server is required
     #[arg(
         short,
         long,
@@ -40,6 +44,7 @@ struct Args {
     )]
     username: Option<String>,
 
+    /// takes the password of an account if authentication to the NTFY server is required
     #[arg(
         short,
         long,
@@ -49,21 +54,27 @@ struct Args {
     )]
     password: Option<String>,
 
+    /// takes a token of an account if authentication to the NTFY server is required
     #[arg(short, long, conflicts_with_all = ["username", "password"], env = "NTFY_TOKEN", hide_env_values = true)]
     token: Option<String>,
 
+    /// takes the title of the message
     #[arg(long, required_unless_present = "default")]
     title: Option<String>,
 
+    /// takes the priority level of the message
     #[arg(long, default_value = "default", env = "NTFY_PRIORITY")]
     priority: Option<Priority>,
 
+    /// if used (--markdown), the message's contents will support markdown
     #[arg(long)]
     markdown: bool,
 
+    /// the message's contents
     #[arg(long, required_unless_present = "default")]
     message: Option<String>,
 
+    /// a preconfigured message, handy for testing
     #[arg(long, conflicts_with_all = ["title", "message"])]
     default: bool,
 }
