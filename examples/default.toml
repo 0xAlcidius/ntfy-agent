@@ -1,0 +1,5 @@
+url = "http://localhost:8080"
+topic = "alerts"
+
+username = "alcidius"
+password = "supersecurepassword"

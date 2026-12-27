@@ -1,5 +1,7 @@
 extern crate ntfy_client;
 
+mod config;
+
 use dotenvy::dotenv;
 use ntfy_client::{
     client::Authentication,
@@ -8,12 +10,14 @@ use ntfy_client::{
 
 use clap::Parser;
 
+use crate::config::Config;
+
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(Parser, Debug)]
 #[command(version = VERSION)]
 struct Args {
-    #[arg(long, conflicts_with_all = ["url", "username", "password", "token"])]
+    #[arg(long)]
     config_file: Option<String>,
 
     #[arg(long, required_unless_present = "config_file", env = "NTFY_URL")]
@@ -48,11 +52,7 @@ struct Args {
     #[arg(short, long, conflicts_with_all = ["username", "password"], env = "NTFY_TOKEN", hide_env_values = true)]
     token: Option<String>,
 
-    #[arg(
-        long,
-        required_unless_present = "config_file",
-        required_unless_present = "default"
-    )]
+    #[arg(long, required_unless_present = "default")]
     title: Option<String>,
 
     #[arg(long, default_value = "default", env = "NTFY_PRIORITY")]
@@ -61,11 +61,7 @@ struct Args {
     #[arg(long)]
     markdown: bool,
 
-    #[arg(
-        long,
-        required_unless_present = "config_file",
-        required_unless_present = "default"
-    )]
+    #[arg(long, required_unless_present = "default")]
     message: Option<String>,
 
     #[arg(long, conflicts_with_all = ["title", "message"])]
@@ -74,14 +70,17 @@ struct Args {
 
 impl Args {
     fn authenticate(&self) -> Option<Authentication> {
-        match (&self.username, &self.password, &self.token) {
-            (Some(username), Some(password), _) => Some(Authentication::Credentials {
+        if let Some(tok) = &self.token {
+            return Some(Authentication::Token(tok.clone()));
+        } else if let Some(username) = &self.username
+            && let Some(password) = &self.password
+        {
+            return Some(Authentication::Credentials {
                 username: username.clone(),
                 password: password.clone(),
-            }),
-            (_, _, Some(token)) => Some(Authentication::Token(token.clone())),
-            _ => None,
+            });
         }
+        None
     }
 }
 
@@ -94,33 +93,68 @@ fn main() {
     }
 
     let args = Args::parse();
-    let auth = args.authenticate();
+    let mut auth = args.authenticate();
+
+    let mut url = args.url;
+    let mut topic = args.topic;
 
     let mut message = Message::default();
-    if args.config_file.is_none() {
-        message.markdown = args.markdown;
 
-        if let Some(title) = args.title {
-            message.title = title;
+    if let Some(config_file) = args.config_file {
+        let config = match Config::load(&config_file) {
+            Ok(c) => c,
+            Err(e) => {
+                eprintln!("Error: {e}");
+                std::process::exit(1);
+            }
+        };
+
+        if auth.is_none() {
+            if let Some(tok) = config.token {
+                auth = Some(Authentication::Token(tok));
+            } else if let Some(username) = &config.username
+                && let Some(password) = &config.password
+            {
+                auth = Some(Authentication::Credentials {
+                    username: username.clone(),
+                    password: password.clone(),
+                })
+            } else if config.username.is_some() || config.password.is_some() {
+                eprintln!("Error: the config file needs both a username AND a password");
+                std::process::exit(1);
+            }
         }
 
-        if let Some(priority) = args.priority {
-            message.priority = priority;
+        if url.is_none() {
+            url = config.url;
         }
 
-        if let Some(content) = args.message {
-            message.content = content;
+        if topic.is_none() {
+            topic = config.topic;
         }
+    }
 
-        if let Some(url) = args.url
-            && let Some(topic) = args.topic
-            && let Err(e) = ntfy_client::Client::new(&url, auth).send(&message, &topic)
-        {
-            eprintln!("{e}");
-            std::process::exit(1);
-        }
-    } else {
-        eprintln!("Config File not implemented yet.");
+    message.markdown = args.markdown;
+
+    if let Some(title) = args.title {
+        message.title = title;
+    }
+
+    if let Some(priority) = args.priority {
+        message.priority = priority;
+    }
+
+    if let Some(content) = args.message {
+        message.content = content;
+    }
+
+    let (Some(url), Some(topic)) = (url, topic) else {
+        eprintln!("Error: url and topic must be set by argument, environment or config file");
+        std::process::exit(1);
+    };
+
+    if let Err(e) = ntfy_client::Client::new(&url, auth).send(&message, &topic) {
+        eprintln!("{e}");
         std::process::exit(1);
     }
 }

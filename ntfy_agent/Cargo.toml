@@ -7,6 +7,8 @@ edition = "2024"
 ntfy_client = { path = "../ntfy_client" }
 clap = { version = "4.6.10", features = ["derive", "env" ] }
 dotenvy = "0.15.7"
+toml = { version = "1.2.3", default-features = false, features = ["std", "serde", "parse"] }
+serde = { version = "1.0.230", features = ["derive"] }
 
 [dev-dependencies]
 mockito = "1.7.2"
