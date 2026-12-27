@@ -70,7 +70,7 @@ struct Args {
     #[arg(long)]
     markdown: bool,
 
-   /// the message's contents
+    /// the message's contents
     #[arg(long, required_unless_present = "default")]
     message: Option<String>,
 
