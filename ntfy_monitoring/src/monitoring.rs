@@ -2,11 +2,12 @@ use std::process::Command;
 
 pub enum Status {
     Success(String),
+    Changed(String),
     Failed(String),
 }
 
 pub trait Monitoring {
-    fn run(&self) -> Status;
+    fn run(&mut self) -> Status;
 
     fn command(&self, bin: &str, args: &[&str]) -> Result<String, Status> {
         let output = match Command::new(bin).args(args).output() {
