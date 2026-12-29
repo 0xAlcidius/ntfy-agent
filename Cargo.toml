@@ -1,5 +1,5 @@
 [workspace]
-members = ["ntfy_agent", "ntfy_client"]
+members = ["ntfy_agent", "ntfy_client", "ntfy_monitoring"]
 resolver = "3"
 
 [profile.release]
