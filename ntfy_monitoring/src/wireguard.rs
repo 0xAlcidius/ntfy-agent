@@ -4,39 +4,38 @@ pub struct Wireguard {}
 
 #[derive(Debug)]
 struct Peer {
-    interface: String,
-    public_key: String,
-    psk: Option<String>,
-    endpoint: String,
-    allowed_ips: String,
-    latest_handshake: Option<u64>,
-    bytes_received: Option<u64>,
-    bytes_sent: Option<u64>,
-    keep_alive: Option<u32>,
+    _interface: String,
+    _public_key: String,
+    _psk: Option<String>,
+    _endpoint: String,
+    _allowed_ips: String,
+    _latest_handshake: Option<u64>,
+    _bytes_received: Option<u64>,
+    _bytes_sent: Option<u64>,
+    _keep_alive: Option<u32>,
 }
 
 impl Wireguard {
-    fn parse_dump(&self, dump: &String) -> Vec<Option<Peer>> {
+    fn parse_dump(&self, dump: &str) -> Vec<Option<Peer>> {
         let mut peers: Vec<Option<Peer>> = Vec::new();
         for line in dump.lines() {
             let parameters: Vec<&str> = line.split("\t").collect();
             if parameters.len() == 9 {
                 let peer = Some(Peer {
-                    interface: String::from(parameters[0]),
-                    public_key: String::from(parameters[1]),
-                    psk: if parameters[2].eq("(none)") {
+                    _interface: String::from(parameters[0]),
+                    _public_key: String::from(parameters[1]),
+                    _psk: if parameters[2].eq("(none)") {
                         None
                     } else {
                         Some(String::from(parameters[2]))
                     },
-                    endpoint: String::from(parameters[3]),
-                    allowed_ips: String::from(parameters[4]),
-                    latest_handshake: parameters[5].trim().parse().ok(),
-                    bytes_received: parameters[6].trim().parse().ok(),
-                    bytes_sent: parameters[7].trim().parse().ok(),
-                    keep_alive: parameters[8].trim().parse().ok(),
+                    _endpoint: String::from(parameters[3]),
+                    _allowed_ips: String::from(parameters[4]),
+                    _latest_handshake: parameters[5].trim().parse().ok(),
+                    _bytes_received: parameters[6].trim().parse().ok(),
+                    _bytes_sent: parameters[7].trim().parse().ok(),
+                    _keep_alive: parameters[8].trim().parse().ok(),
                 });
-
 
                 println!("{:#?}", peer);
 
@@ -55,6 +54,6 @@ impl Monitoring for Wireguard {
         };
 
         self.parse_dump(&output);
-        return Status::Success(String::new());
+        Status::Success(String::new())
     }
 }
