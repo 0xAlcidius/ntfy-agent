@@ -16,12 +16,12 @@ struct Peer {
 }
 
 impl Wireguard {
-    fn parse_dump(&self, dump: &str) -> Vec<Option<Peer>> {
-        let mut peers: Vec<Option<Peer>> = Vec::new();
+    fn parse_dump(&self, dump: &str) -> Vec<Peer> {
+        let mut peers: Vec<Peer> = Vec::new();
         for line in dump.lines() {
             let parameters: Vec<&str> = line.split("\t").collect();
             if parameters.len() == 9 {
-                let peer = Some(Peer {
+                let peer = Peer {
                     _interface: String::from(parameters[0]),
                     _public_key: String::from(parameters[1]),
                     _psk: if parameters[2].eq("(none)") {
@@ -35,11 +35,11 @@ impl Wireguard {
                     _bytes_received: parameters[6].trim().parse().ok(),
                     _bytes_sent: parameters[7].trim().parse().ok(),
                     _keep_alive: parameters[8].trim().parse().ok(),
-                });
+                };
 
                 println!("{:#?}", peer);
 
-                peers.push(peer)
+                peers.push(peer);
             }
         }
         peers
