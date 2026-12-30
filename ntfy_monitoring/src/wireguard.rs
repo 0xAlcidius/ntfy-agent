@@ -1,5 +1,5 @@
 use std::time::{Duration, UNIX_EPOCH};
-
+use std::collections::HashSet;
 use crate::monitoring::{Monitoring, Status};
 
 const OFFLINE_AFTER: Duration = Duration::from_secs(5 * 60);
@@ -8,7 +8,7 @@ pub struct Wireguard {
     peers: Option<Vec<Peer>>
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 struct Peer {
     _interface: String,
     _public_key: String,
@@ -67,9 +67,45 @@ impl Wireguard {
         self.command("sudo", &["wg", "show", "all", "dump"])
     }
 
+    fn find_disconnected_peers(peers: &Vec<Peer>) -> Vec<Peer> {
+        let mut disconnected_peers = Vec::new();
+        for peer in peers {
+            if !peer.is_online() {
+                disconnected_peers.push(peer.clone());
+            }
+        }
+
+        disconnected_peers
+    }
+
     fn compare(&self, new_peers: &Vec<Peer>) -> Status {
-        
+        if let Some(old_peers) = &self.peers {
+            let added_peers = Self::find_new_peers(old_peers, new_peers);
+            let disconnected_peers = Self::find_disconnected_peers(new_peers);
+
+            for peer in added_peers {
+                println!("peer {} connected from {}.", peer._public_key, peer._endpoint)
+            }
+        }
         Status::Failed(String::new())        
+    }
+
+    fn find_new_peers(old_peers: &Vec<Peer>, new_peers: &Vec<Peer>) -> Vec<Peer> {
+        let mut added_peers: Vec<Peer> = Vec::new();
+
+        let mut old_keys: HashSet<String> = HashSet::new();
+        for old_peer in old_peers {
+            old_keys.insert(old_peer._public_key.clone());
+        }
+
+        for new_peer in new_peers {
+            if !old_keys.contains(&new_peer._public_key) {
+                added_peers.push(new_peer.clone())
+            }
+        }
+
+        added_peers
+
     }
 }
 
