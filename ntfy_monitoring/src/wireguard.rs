@@ -49,7 +49,6 @@ impl Wireguard {
                     _bytes_sent: parameters[7].trim().parse().unwrap_or(0),
                     _keep_alive: parameters[8].trim().parse().unwrap_or(0),
                 };
-                println!("{:#?}", peer);
                 peers.push(peer);
             }
         }
@@ -125,6 +124,10 @@ impl Wireguard {
 }
 
 impl Monitoring for Wireguard {
+    fn name(&self) -> &'static str {
+        "Wireguard"
+    }
+    
     fn run(&mut self) -> Status {
         let output = match self.check_wireguard() {
             Ok(out) => out,

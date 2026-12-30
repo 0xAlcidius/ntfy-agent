@@ -8,6 +8,7 @@ pub enum Status {
 
 pub trait Monitoring {
     fn run(&mut self) -> Status;
+    fn name(&self) -> &'static str;
 
     fn command(&self, bin: &str, args: &[&str]) -> Result<String, Status> {
         let output = match Command::new(bin).args(args).output() {
