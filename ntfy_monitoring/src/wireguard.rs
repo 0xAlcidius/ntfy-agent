@@ -1,11 +1,9 @@
-use std::time::{Duration, UNIX_EPOCH};
-use std::collections::HashSet;
 use crate::monitoring::{Monitoring, Status};
-
-const OFFLINE_AFTER: Duration = Duration::from_secs(5 * 60);
+use std::collections::HashSet;
 
 pub struct Wireguard {
-    peers: Option<Vec<Peer>>
+    peers: Vec<Peer>,
+    first_run: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -15,25 +13,22 @@ struct Peer {
     _psk: Option<String>,
     _endpoint: String,
     _allowed_ips: String,
-    latest_handshake: u64,
+    _latest_handshake: u64,
     _bytes_received: u64,
     _bytes_sent: u64,
     _keep_alive: u32,
 }
 
-impl Peer {
-    fn is_online(&self) -> bool {
-        let last_seen = Duration::from_secs(self.latest_handshake);
-        let now = UNIX_EPOCH.elapsed().unwrap_or_default();
-        let time_between = now.saturating_sub(last_seen);
-        time_between < OFFLINE_AFTER
+impl Default for Wireguard {
+    fn default() -> Self {
+        Self {
+            peers: Vec::new(),
+            first_run: true,
+        }
     }
 }
-impl Wireguard {
-    pub fn new() -> Self {
-        Self { peers: None }
-    }
 
+impl Wireguard {
     fn parse_dump(&self, dump: &str) -> Vec<Peer> {
         let mut peers: Vec<Peer> = Vec::new();
         for line in dump.lines() {
@@ -49,14 +44,12 @@ impl Wireguard {
                     },
                     _endpoint: String::from(parameters[3]),
                     _allowed_ips: String::from(parameters[4]),
-                    latest_handshake: parameters[5].trim().parse().unwrap_or(0),
+                    _latest_handshake: parameters[5].trim().parse().unwrap_or(0),
                     _bytes_received: parameters[6].trim().parse().unwrap_or(0),
                     _bytes_sent: parameters[7].trim().parse().unwrap_or(0),
                     _keep_alive: parameters[8].trim().parse().unwrap_or(0),
                 };
-
                 println!("{:#?}", peer);
-
                 peers.push(peer);
             }
         }
@@ -67,27 +60,50 @@ impl Wireguard {
         self.command("sudo", &["wg", "show", "all", "dump"])
     }
 
-    fn find_disconnected_peers(peers: &Vec<Peer>) -> Vec<Peer> {
-        let mut disconnected_peers = Vec::new();
-        for peer in peers {
-            if !peer.is_online() {
-                disconnected_peers.push(peer.clone());
-            }
-        }
-
-        disconnected_peers
+    fn find_disconnected_peers(&self, peers: &[Peer]) -> Vec<Peer> {
+        let new_peers: HashSet<&str> = peers.iter().map(|peer| peer._public_key.as_str()).collect();
+        self.peers
+            .iter()
+            .filter(|peer| !new_peers.contains(peer._public_key.as_str()))
+            .cloned()
+            .collect()
     }
 
-    fn compare(&self, new_peers: &Vec<Peer>) -> Status {
-        if let Some(old_peers) = &self.peers {
-            let added_peers = Self::find_new_peers(old_peers, new_peers);
-            let disconnected_peers = Self::find_disconnected_peers(new_peers);
+    fn compare(&mut self, new_peers: &Vec<Peer>) -> Status {
+        let mut changed = false;
+        let added_peers = Self::find_new_peers(&self.peers, new_peers);
+        let disconnected_peers = self.find_disconnected_peers(new_peers);
 
-            for peer in added_peers {
-                println!("peer {} connected from {}.", peer._public_key, peer._endpoint)
+        for peer in added_peers {
+            changed = true;
+            println!(
+                "peer {} connected from {}.",
+                peer._public_key, peer._endpoint
+            );
+        }
+
+        for disconnected_peer in disconnected_peers {
+            if self
+                .peers
+                .iter()
+                .any(|peer| peer._public_key == disconnected_peer._public_key)
+            {
+                changed = true;
+                println!(
+                    "peer {} disconnected from {}.",
+                    disconnected_peer._public_key, disconnected_peer._endpoint
+                );
             }
         }
-        Status::Failed(String::new())        
+
+        if changed {
+            return Status::Changed(format!(
+                "New amount of peers: {}\tOld amount: {}",
+                new_peers.len(),
+                self.peers.len()
+            ));
+        }
+        Status::Success(format!("Total amount of peers: {}", new_peers.len()))
     }
 
     fn find_new_peers(old_peers: &Vec<Peer>, new_peers: &Vec<Peer>) -> Vec<Peer> {
@@ -105,7 +121,6 @@ impl Wireguard {
         }
 
         added_peers
-
     }
 }
 
@@ -118,12 +133,14 @@ impl Monitoring for Wireguard {
 
         let new_peers = self.parse_dump(&output);
 
-        let status = match &self.peers {
-            None => Status::Success(format!("First check: {} peers", new_peers.len())),
-            Some(_) => self.compare(&new_peers),
-        };
-
-        self.peers = Some(new_peers);
-        status
+        if self.first_run {
+            self.first_run = false;
+            self.peers = new_peers.clone();
+            Status::Success(format!("First check: {} peers", new_peers.len()))
+        } else {
+            let status = self.compare(&new_peers);
+            self.peers = new_peers;
+            status
+        }
     }
 }
