@@ -1,7 +1,7 @@
 use std::time::Duration;
 
-use ntfy_client::message::Message;
 use ntfy_client::Client;
+use ntfy_client::message::Message;
 use ntfy_monitoring::monitoring::Status;
 
 pub fn run(client: &Client, topic: &str) -> Vec<(&'static str, Status)> {

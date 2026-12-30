@@ -127,7 +127,7 @@ impl Monitoring for Wireguard {
     fn name(&self) -> &'static str {
         "Wireguard"
     }
-    
+
     fn run(&mut self) -> Status {
         let output = match self.check_wireguard() {
             Ok(out) => out,
