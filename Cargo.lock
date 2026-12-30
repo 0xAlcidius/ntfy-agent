@@ -543,6 +543,7 @@ dependencies = [
  "dotenvy",
  "mockito",
  "ntfy_client",
+ "ntfy_monitoring",
  "serde",
  "toml",
 ]

@@ -1,6 +1,8 @@
 extern crate ntfy_client;
+extern crate ntfy_monitoring;
 
 mod config;
+mod monitoring;
 
 use dotenvy::dotenv;
 use ntfy_client::{
@@ -17,6 +19,10 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 #[derive(Parser, Debug)]
 #[command(version = VERSION)]
 struct Args {
+    /// keeps running and sends a message when something changes
+    #[arg(long, conflicts_with_all = ["title", "message", "default"])]
+    monitor: bool,
+
     /// takes the path to a config file in TOML syntax
     #[arg(long)]
     config_file: Option<String>,
@@ -59,19 +65,19 @@ struct Args {
     token: Option<String>,
 
     /// takes the title of the message
-    #[arg(long, required_unless_present = "default")]
+    #[arg(long, required_unless_present_any = ["default", "monitor"])]
     title: Option<String>,
 
     /// takes the priority level of the message
     #[arg(long, default_value = "default", env = "NTFY_PRIORITY")]
-    priority: Option<Priority>,
+    priority: Priority,
 
     /// if used (--markdown), the message's contents will support markdown
     #[arg(long)]
     markdown: bool,
 
     /// the message's contents
-    #[arg(long, required_unless_present = "default")]
+    #[arg(long, required_unless_present_any = ["default", "monitor"])]
     message: Option<String>,
 
     /// a preconfigured message, handy for testing
@@ -104,8 +110,8 @@ fn main() {
     }
 
     let args = Args::parse();
-    let mut auth = args.authenticate();
 
+    let mut auth = args.authenticate();
     let mut url = args.url;
     let mut topic = args.topic;
 
@@ -146,26 +152,29 @@ fn main() {
     }
 
     message.markdown = args.markdown;
-
-    if let Some(title) = args.title {
-        message.title = title;
-    }
-
-    if let Some(priority) = args.priority {
-        message.priority = priority;
-    }
-
-    if let Some(content) = args.message {
-        message.content = content;
-    }
+    message.priority = args.priority;
 
     let (Some(url), Some(topic)) = (url, topic) else {
-        eprintln!("Error: url and topic must be set by argument, environment or config file");
+        eprintln!("url and topic must be set by argument, environment or config file");
         std::process::exit(1);
     };
 
-    if let Err(e) = ntfy_client::Client::new(&url, auth).send(&message, &topic) {
-        eprintln!("{e}");
-        std::process::exit(1);
+    let client = ntfy_client::Client::new(&url, auth);
+
+    if args.monitor {
+        monitoring::run(&client, &topic);
+    } else {
+        if let Some(title) = args.title {
+            message.title = title;
+        }
+
+        if let Some(content) = args.message {
+            message.content = content;
+        }
+
+        if let Err(e) = client.send(&message, &topic) {
+            eprintln!("{e}");
+            std::process::exit(1);
+        }
     }
 }
